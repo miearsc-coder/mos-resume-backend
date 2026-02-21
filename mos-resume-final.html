@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mission: Civilian — MOS Resume Writer</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Source+Sans+3:wght@300;400;600;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --olive: #4a5240;
+    --tan: #c8b87a;
+    --khaki: #e8dfc0;
+    --dark: #1a1c18;
+    --mid: #2e3229;
+    --accent: #d4a843;
+    --red: #8b2e2e;
+    --white: #f5f2eb;
+    --muted: #6b7263;
+    --border: rgba(200,184,122,0.25);
+    --green: #4a7c59;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--dark);
+    color: var(--white);
+    font-family: 'Source Sans 3', sans-serif;
+    min-height: 100vh;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(255,255,255,0.02) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(255,255,255,0.02) 40px);
+  }
+
+  /* ── HEADER ─────────────────────────────────── */
+  .header {
+    background: var(--mid);
+    border-bottom: 3px solid var(--tan);
+    padding: 20px 40px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    position: sticky;
+    top: 0;
+    z-index: 200;
+  }
+  .star-cluster { font-size: 18px; color: var(--tan); letter-spacing: 2px; }
+  .header-text h1 { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; color: var(--tan); letter-spacing: 3px; line-height: 1; }
+  .header-text p  { font-size: 0.72rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-top: 4px; }
+  .header-badge {
+    margin-left: auto;
+    background: var(--olive);
+    border: 1px solid var(--tan);
+    color: var(--tan);
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 1px;
+    padding: 4px 12px;
+    text-transform: uppercase;
+  }
+
+  /* ── PAYWALL OVERLAY ────────────────────────── */
+  #paywallOverlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10,12,9,0.92);
+    z-index: 300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(4px);
+  }
+  .paywall-box {
+    background: var(--mid);
+    border: 2px solid var(--tan);
+    max-width: 460px;
+    width: 100%;
+    padding: 48px 40px;
+    text-align: center;
+    position: relative;
+  }
+  .paywall-ribbon {
+    position: absolute;
+    top: -1px; left: 50%; transform: translateX(-50%);
+    background: var(--tan);
+    color: var(--dark);
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    padding: 3px 20px;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .paywall-stars { font-size: 32px; margin-bottom: 16px; }
+  .paywall-box h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.2rem;
+    letter-spacing: 4px;
+    color: var(--tan);
+    line-height: 1;
+    margin-bottom: 10px;
+  }
+  .paywall-box p {
+    font-size: 0.9rem;
+    color: #b8b5ae;
+    line-height: 1.65;
+    margin-bottom: 32px;
+  }
+  .plan-grid { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+  .plan-btn {
+    border: none;
+    padding: 18px 24px;
+    cursor: pointer;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.05rem;
+    letter-spacing: 3px;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .plan-btn.primary { background: var(--tan); color: var(--dark); }
+  .plan-btn.primary:hover { background: var(--accent); transform: translateY(-1px); }
+  .plan-btn.secondary { background: transparent; color: var(--tan); border: 1px solid var(--tan); }
+  .plan-btn.secondary:hover { background: rgba(200,184,122,0.08); }
+  .plan-btn .plan-price {
+    display: block;
+    font-size: 0.75rem;
+    letter-spacing: 1px;
+    opacity: 0.75;
+    margin-top: 3px;
+    font-family: 'Source Sans 3', sans-serif;
+    font-weight: 400;
+  }
+  .plan-badge {
+    position: absolute;
+    top: -10px; right: 16px;
+    background: var(--green);
+    color: white;
+    font-size: 0.6rem;
+    padding: 2px 8px;
+    font-family: 'Courier Prime', monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .paywall-trust {
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-family: 'Courier Prime', monospace;
+    letter-spacing: 1px;
+  }
+
+  /* ── SUCCESS TOAST ──────────────────────────── */
+  #toast {
+    position: fixed;
+    top: 80px; left: 50%; transform: translateX(-50%);
+    background: var(--green);
+    color: white;
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 1px;
+    padding: 12px 28px;
+    z-index: 400;
+    display: none;
+    white-space: nowrap;
+  }
+
+  /* ── MAIN LAYOUT ────────────────────────────── */
+  .app {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 24px;
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 32px;
+  }
+
+  /* ── PANELS ─────────────────────────────────── */
+  .panel {
+    background: var(--mid);
+    border: 1px solid var(--border);
+    padding: 28px;
+    margin-bottom: 16px;
+  }
+  .panel-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.05rem;
+    letter-spacing: 3px;
+    color: var(--tan);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .step-num {
+    background: var(--tan);
+    color: var(--dark);
+    width: 20px; height: 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.72rem;
+    font-family: 'Courier Prime', monospace;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  label {
+    display: block;
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+    margin-top: 14px;
+  }
+  label:first-of-type { margin-top: 0; }
+
+  input, select, textarea {
+    width: 100%;
+    background: var(--dark);
+    border: 1px solid var(--border);
+    color: var(--white);
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 0.92rem;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--tan); }
+  textarea { resize: vertical; min-height: 110px; }
+
+  .mos-row { display: grid; grid-template-columns: 100px 1fr; gap: 10px; }
+
+  /* branch chips */
+  .branch-select { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .branch-chip {
+    background: var(--dark);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.72rem;
+    padding: 5px 12px;
+    cursor: pointer;
+    font-family: 'Courier Prime', monospace;
+    transition: all 0.15s;
+  }
+  .branch-chip:hover { border-color: var(--tan); color: var(--tan); }
+  .branch-chip.active { background: var(--olive); border-color: var(--tan); color: var(--tan); }
+
+  /* industry tags */
+  .tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .tag {
+    background: var(--dark);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.75rem;
+    padding: 4px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tag:hover { border-color: var(--tan); color: var(--tan); }
+  .tag.selected { background: var(--olive); border-color: var(--tan); color: var(--tan); }
+
+  .char-count { font-size: 0.68rem; color: var(--muted); text-align: right; margin-top: 4px; font-family: 'Courier Prime', monospace; }
+  .hint { font-size: 0.73rem; color: var(--muted); font-style: italic; margin-top: 4px; line-height: 1.5; }
+
+  /* generate button */
+  .btn-generate {
+    display: block; width: 100%;
+    background: var(--tan); color: var(--dark);
+    border: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.15rem;
+    letter-spacing: 3px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 8px;
+  }
+  .btn-generate:hover { background: var(--accent); transform: translateY(-1px); }
+  .btn-generate:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+  .error-msg {
+    background: rgba(139,46,46,0.2);
+    border: 1px solid var(--red);
+    color: #e07070;
+    padding: 12px 16px;
+    font-size: 0.85rem;
+    margin-bottom: 12px;
+    display: none;
+  }
+
+  /* ── OUTPUT PANEL ───────────────────────────── */
+  .output-panel { display: flex; flex-direction: column; }
+  .output-tabs { display: flex; border-bottom: 1px solid var(--border); }
+  .tab {
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 2px;
+    font-size: 0.88rem;
+    padding: 12px 22px;
+    cursor: pointer;
+    color: var(--muted);
+    border: none;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -1px;
+    background: none;
+    transition: all 0.2s;
+  }
+  .tab.active { color: var(--tan); border-bottom-color: var(--tan); }
+  .tab:hover { color: var(--white); }
+
+  .output-area {
+    background: var(--mid);
+    border: 1px solid var(--border);
+    border-top: none;
+    flex: 1;
+    min-height: 600px;
+    padding: 32px;
+    position: relative;
+  }
+
+  /* placeholder */
+  .placeholder {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 14px; color: var(--muted);
+    text-align: center; padding: 40px;
+  }
+  .placeholder-icon { font-size: 44px; opacity: 0.3; }
+  .placeholder h3 { font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; letter-spacing: 3px; color: var(--olive); }
+  .placeholder p { font-size: 0.83rem; max-width: 280px; line-height: 1.6; }
+
+  /* loading */
+  .loading-state {
+    display: none; flex-direction: column;
+    align-items: center; justify-content: center;
+    min-height: 400px; gap: 20px;
+  }
+  .loading-state.visible { display: flex; }
+  .loader { display: grid; grid-template-columns: repeat(5, 8px); gap: 4px; }
+  .loader-bar {
+    height: 32px; background: var(--tan);
+    animation: barPulse 1.2s ease-in-out infinite; opacity: 0.3;
+  }
+  .loader-bar:nth-child(1){animation-delay:0s}
+  .loader-bar:nth-child(2){animation-delay:0.1s}
+  .loader-bar:nth-child(3){animation-delay:0.2s}
+  .loader-bar:nth-child(4){animation-delay:0.3s}
+  .loader-bar:nth-child(5){animation-delay:0.4s}
+  @keyframes barPulse {
+    0%,100%{opacity:0.15;transform:scaleY(0.6)}
+    50%{opacity:1;transform:scaleY(1)}
+  }
+  .loading-text {
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.78rem; color: var(--muted);
+    letter-spacing: 2px; text-transform: uppercase;
+    animation: blink 1.5s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* resume content */
+  .resume-doc { display: none; font-size: 0.9rem; line-height: 1.6; }
+  .resume-doc.visible { display: block; animation: fadeIn 0.35s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+
+  .resume-name { font-family: 'Bebas Neue', sans-serif; font-size: 2.4rem; letter-spacing: 4px; color: var(--tan); line-height: 1; }
+  .resume-contact { font-family: 'Courier Prime', monospace; font-size: 0.76rem; color: var(--muted); margin-top: 6px; display: flex; gap: 18px; flex-wrap: wrap; }
+  .resume-contact span::before { content: '▪ '; color: var(--tan); }
+  .resume-section-title { font-family: 'Bebas Neue', sans-serif; font-size: 0.82rem; letter-spacing: 4px; color: var(--tan); border-bottom: 1px solid var(--border); padding-bottom: 5px; margin: 22px 0 10px; }
+  .resume-summary { color: #c8c5be; font-size: 0.9rem; line-height: 1.7; }
+  .exp-block { margin-bottom: 16px; }
+  .exp-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .exp-title { font-weight: 700; color: var(--white); font-size: 0.93rem; }
+  .exp-org { color: var(--tan); font-size: 0.83rem; }
+  .exp-date { font-family: 'Courier Prime', monospace; font-size: 0.73rem; color: var(--muted); white-space: nowrap; margin-top: 2px; }
+  .exp-bullets { margin-top: 7px; padding-left: 0; list-style: none; }
+  .exp-bullets li { font-size: 0.85rem; color: #b8b5ae; padding: 2px 0 2px 15px; position: relative; line-height: 1.55; }
+  .exp-bullets li::before { content: '▸'; position: absolute; left: 0; color: var(--tan); font-size: 0.68rem; top: 4px; }
+  .skills-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .skill-cat-name { font-size: 0.7rem; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+  .skill-items { font-size: 0.83rem; color: #b8b5ae; }
+
+  /* output actions */
+  .output-actions { display: flex; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .btn-secondary {
+    background: transparent; color: var(--tan); border: 1px solid var(--tan);
+    font-family: 'Bebas Neue', sans-serif; font-size: 0.88rem; letter-spacing: 2px;
+    padding: 9px 18px; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-secondary:hover { background: rgba(200,184,122,0.1); }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--dark); }
+  ::-webkit-scrollbar-thumb { background: var(--olive); }
+
+  @media (max-width: 800px) {
+    .app { grid-template-columns: 1fr; padding: 20px 16px; }
+    .mos-row { grid-template-columns: 90px 1fr; }
+    .skills-grid { grid-template-columns: 1fr; }
+    .header { padding: 16px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── PAYWALL OVERLAY ─────────────────────────────────────── -->
+<div id="paywallOverlay">
+  <div class="paywall-box">
+    <div class="paywall-ribbon">Mission: Civilian</div>
+    <div class="paywall-stars">★★★★★</div>
+    <h2>Your Civilian Career Starts Here</h2>
+    <p>Translate your MOS, rank, and service record into a professional civilian resume in under 60 seconds. No jargon. No blank page. Just results.</p>
+    <div class="plan-grid">
+      <button class="plan-btn primary" onclick="startCheckout('single')">
+        One Resume
+        <span class="plan-price">$4.99 — generate one complete resume package</span>
+      </button>
+      <button class="plan-btn secondary" onclick="startCheckout('monthly')" style="position:relative">
+        <div class="plan-badge">Best Value</div>
+        Unlimited / Month
+        <span class="plan-price">$9.99/mo — unlimited resumes, cancel anytime</span>
+      </button>
+    </div>
+    <div class="paywall-trust">🔒 Secured by Stripe &nbsp;·&nbsp; No account required &nbsp;·&nbsp; Instant access</div>
+  </div>
+</div>
+
+<!-- ── TOAST ───────────────────────────────────────────────── -->
+<div id="toast"></div>
+
+<!-- ── HEADER ─────────────────────────────────────────────── -->
+<header class="header">
+  <div class="star-cluster">★★★★★</div>
+  <div class="header-text">
+    <h1>Mission: Civilian</h1>
+    <p>MOS → Resume Translator · AI-Powered</p>
+  </div>
+  <div class="header-badge" id="accessBadge" style="display:none">✓ Access Granted</div>
+</header>
+
+<!-- ── MAIN APP ────────────────────────────────────────────── -->
+<div class="app">
+
+  <!-- LEFT: FORM -->
+  <div>
+
+    <div class="panel">
+      <div class="panel-title"><span class="step-num">1</span> Service Background</div>
+
+      <label>Branch of Service</label>
+      <div class="branch-select" id="branchSelect">
+        <div class="branch-chip" data-val="Army">Army</div>
+        <div class="branch-chip" data-val="Navy">Navy</div>
+        <div class="branch-chip" data-val="Marine Corps">Marines</div>
+        <div class="branch-chip" data-val="Air Force">Air Force</div>
+        <div class="branch-chip" data-val="Coast Guard">Coast Guard</div>
+        <div class="branch-chip" data-val="Space Force">Space Force</div>
+      </div>
+      <input type="hidden" id="branch">
+
+      <div class="mos-row">
+        <div>
+          <label>MOS / Rate</label>
+          <input type="text" id="mos" placeholder="11B" maxlength="10">
+        </div>
+        <div>
+          <label>Job Title</label>
+          <input type="text" id="mosTitle" placeholder="Infantry Rifleman">
+        </div>
+      </div>
+
+      <label>Rank at Separation</label>
+      <input type="text" id="rank" placeholder="Sergeant (E-5)">
+
+      <label>Years of Service</label>
+      <input type="number" id="years" placeholder="6" min="1" max="40">
+    </div>
+
+    <div class="panel">
+      <div class="panel-title"><span class="step-num">2</span> Experience & Achievements</div>
+
+      <label>Duties, Responsibilities & Accomplishments</label>
+      <p class="hint">Include numbers, team sizes, budgets, results. Use your own words — we'll handle the translation.</p>
+      <textarea id="duties" rows="6" placeholder="Led a 12-person squad in combat operations. Responsible for $2.4M in equipment. Trained 40 soldiers on weapons qualification..."></textarea>
+      <div class="char-count" id="charCount">0 / 1500</div>
+
+      <label>Deployments / Special Assignments</label>
+      <input type="text" id="deployments" placeholder="OEF 2018-2019, Korea 2016">
+
+      <label>Awards & Commendations</label>
+      <input type="text" id="awards" placeholder="Army Commendation Medal, EIB...">
+    </div>
+
+    <div class="panel">
+      <div class="panel-title"><span class="step-num">3</span> Target Role</div>
+
+      <label>Target Industry</label>
+      <div class="tag-list" id="industryTags">
+        <div class="tag" data-val="Law Enforcement / Security">Law Enforcement</div>
+        <div class="tag" data-val="Operations / Project Management">Operations</div>
+        <div class="tag" data-val="Logistics / Supply Chain">Logistics</div>
+        <div class="tag" data-val="IT / Cybersecurity">IT / Cyber</div>
+        <div class="tag" data-val="Healthcare">Healthcare</div>
+        <div class="tag" data-val="Government / Defense Contractor">Gov / Defense</div>
+        <div class="tag" data-val="Emergency Management">Emergency Mgmt</div>
+        <div class="tag" data-val="Finance / Business">Finance</div>
+        <div class="tag" data-val="Engineering">Engineering</div>
+      </div>
+      <input type="hidden" id="industry">
+
+      <label style="margin-top:14px">Specific Job Title (optional)</label>
+      <input type="text" id="targetJob" placeholder="Operations Manager, Security Director...">
+
+      <label>Education</label>
+      <input type="text" id="education" placeholder="Associate's in Criminal Justice, BNCOC...">
+
+      <label>Certifications / Clearances</label>
+      <input type="text" id="certs" placeholder="Secret Clearance, EMT-B, PMP...">
+    </div>
+
+    <div class="panel">
+      <div class="panel-title"><span class="step-num">4</span> Your Info</div>
+
+      <label>Full Name</label>
+      <input type="text" id="fullName" placeholder="John M. Smith">
+
+      <label>Location (City, State)</label>
+      <input type="text" id="location" placeholder="Austin, TX">
+
+      <label>Phone & Email</label>
+      <input type="text" id="contact" placeholder="(555) 867-5309 · john@email.com">
+    </div>
+
+    <div class="error-msg" id="errorMsg"></div>
+    <button class="btn-generate" id="generateBtn" onclick="generateResume()">
+      ⚡ Generate My Civilian Resume
+    </button>
+
+  </div>
+
+  <!-- RIGHT: OUTPUT -->
+  <div class="output-panel">
+    <div class="output-tabs">
+      <button class="tab active" onclick="switchTab('resume', this)">Resume</button>
+      <button class="tab" onclick="switchTab('tips', this)">Transition Tips</button>
+      <button class="tab" onclick="switchTab('coverletter', this)">Cover Letter</button>
+    </div>
+
+    <div class="output-area">
+      <div id="placeholder" class="placeholder">
+        <div class="placeholder-icon">🎖</div>
+        <h3>Ready for Deployment</h3>
+        <p>Fill out your service background and click Generate — your civilian resume will appear here.</p>
+      </div>
+
+      <div id="loadingState" class="loading-state">
+        <div class="loader">
+          <div class="loader-bar"></div><div class="loader-bar"></div>
+          <div class="loader-bar"></div><div class="loader-bar"></div>
+          <div class="loader-bar"></div>
+        </div>
+        <div class="loading-text" id="loadingText">Translating MOS...</div>
+      </div>
+
+      <div id="resumeContent"    class="resume-doc"></div>
+      <div id="tipsContent"      class="resume-doc"></div>
+      <div id="coverContent"     class="resume-doc"></div>
+
+      <div class="output-actions" id="outputActions" style="display:none">
+        <button class="btn-secondary" onclick="copyText()">📋 Copy Text</button>
+        <button class="btn-secondary" onclick="printResume()">🖨 Print / PDF</button>
+        <button class="btn-secondary" onclick="generateResume()">↺ Regenerate</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  CONFIGURATION — update this URL after you deploy the backend
+// ═══════════════════════════════════════════════════════════
+const API_BASE = 'https://YOUR-BACKEND-URL.up.railway.app';
+// ═══════════════════════════════════════════════════════════
+
+// ── Token storage ────────────────────────────────────────
+function getToken()        { return localStorage.getItem('mc_token'); }
+function setToken(t)       { localStorage.setItem('mc_token', t); }
+function clearToken()      { localStorage.removeItem('mc_token'); }
+
+// ── Paywall ──────────────────────────────────────────────
+async function startCheckout(plan) {
+  try {
+    const res  = await fetch(`${API_BASE}/api/payments/checkout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plan }),
+    });
+    const data = await res.json();
+    if (data.url) {
+      window.location.href = data.url;
+    } else {
+      alert(data.error || 'Could not start checkout. Please try again.');
+    }
+  } catch (e) {
+    alert('Could not reach payment server. Please try again shortly.');
+  }
+}
+
+function hidePaywall() {
+  document.getElementById('paywallOverlay').style.display = 'none';
+  document.getElementById('accessBadge').style.display = 'block';
+}
+
+function showToast(msg, duration = 4000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', duration);
+}
+
+// ── On page load — check for token or Stripe return ──────
+window.addEventListener('DOMContentLoaded', async () => {
+  const params    = new URLSearchParams(window.location.search);
+  const sessionId = params.get('session_id');
+
+  // Returning from Stripe success redirect
+  if (sessionId) {
+    history.replaceState({}, '', window.location.pathname);
+    try {
+      const res  = await fetch(`${API_BASE}/api/payments/session/${sessionId}`);
+      const data = await res.json();
+      if (data.token) {
+        setToken(data.token);
+        hidePaywall();
+        showToast('✓ Payment confirmed — you\'re all set! Fill out the form and generate your resume.');
+        return;
+      }
+    } catch (e) { /* fall through to show paywall */ }
+    alert('Could not verify your payment. Please contact support with your receipt.');
+    return;
+  }
+
+  // Cancelled checkout
+  if (params.get('cancelled')) {
+    history.replaceState({}, '', window.location.pathname);
+    // Leave paywall visible, do nothing
+    return;
+  }
+
+  // Already have a token
+  if (getToken()) {
+    hidePaywall();
+  }
+});
+
+// ── UI interactions ──────────────────────────────────────
+document.querySelectorAll('.branch-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.branch-chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    document.getElementById('branch').value = chip.dataset.val;
+  });
+});
+
+document.querySelectorAll('#industryTags .tag').forEach(tag => {
+  tag.addEventListener('click', () => {
+    document.querySelectorAll('#industryTags .tag').forEach(t => t.classList.remove('selected'));
+    tag.classList.toggle('selected');
+    document.getElementById('industry').value = tag.classList.contains('selected') ? tag.dataset.val : '';
+  });
+});
+
+document.getElementById('duties').addEventListener('input', function() {
+  const len = Math.min(this.value.length, 1500);
+  document.getElementById('charCount').textContent = `${len} / 1500`;
+  if (this.value.length > 1500) this.value = this.value.slice(0, 1500);
+});
+
+let currentTab = 'resume';
+function switchTab(tab, el) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.resume-doc').forEach(d => d.classList.remove('visible'));
+  const c = document.getElementById(tab + 'Content');
+  if (c && c.innerHTML.trim()) c.classList.add('visible');
+}
+
+// ── Loading state ────────────────────────────────────────
+const loadingMessages = [
+  'Translating MOS...','Converting military experience...',
+  'Quantifying achievements...','Mapping skills to civilian roles...',
+  'Drafting resume sections...','Polishing final output...',
+];
+let loadingInterval;
+
+function startLoading() {
+  document.getElementById('placeholder').style.display = 'none';
+  document.querySelectorAll('.resume-doc').forEach(d => d.classList.remove('visible'));
+  document.getElementById('outputActions').style.display = 'none';
+  document.getElementById('loadingState').classList.add('visible');
+  let i = 0;
+  loadingInterval = setInterval(() => {
+    document.getElementById('loadingText').textContent = loadingMessages[i++ % loadingMessages.length];
+  }, 1800);
+}
+function stopLoading() {
+  clearInterval(loadingInterval);
+  document.getElementById('loadingState').classList.remove('visible');
+}
+
+// ── Generate ─────────────────────────────────────────────
+async function generateResume() {
+  const btn     = document.getElementById('generateBtn');
+  const errorEl = document.getElementById('errorMsg');
+  errorEl.style.display = 'none';
+
+  const data = {
+    branch:      document.getElementById('branch').value,
+    mos:         document.getElementById('mos').value.trim(),
+    mosTitle:    document.getElementById('mosTitle').value.trim(),
+    rank:        document.getElementById('rank').value.trim(),
+    years:       document.getElementById('years').value.trim(),
+    duties:      document.getElementById('duties').value.trim(),
+    deployments: document.getElementById('deployments').value.trim(),
+    awards:      document.getElementById('awards').value.trim(),
+    industry:    document.getElementById('industry').value,
+    targetJob:   document.getElementById('targetJob').value.trim(),
+    education:   document.getElementById('education').value.trim(),
+    certs:       document.getElementById('certs').value.trim(),
+    fullName:    document.getElementById('fullName').value.trim(),
+    location:    document.getElementById('location').value.trim(),
+    contact:     document.getElementById('contact').value.trim(),
+  };
+
+  if (!data.mos && !data.mosTitle) return showError('Please enter an MOS code or job title.');
+  if (!data.duties)                return showError('Please describe your duties — this is the most important field!');
+
+  const token = getToken();
+  if (!token) { document.getElementById('paywallOverlay').style.display = 'flex'; return; }
+
+  btn.disabled = true;
+  startLoading();
+
+  try {
+    const res = await fetch(`${API_BASE}/api/resume/generate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+      body: JSON.stringify(data),
+    });
+
+    const json = await res.json();
+
+    if (res.status === 401 || res.status === 403) {
+      clearToken();
+      stopLoading();
+      btn.disabled = false;
+      document.getElementById('paywallOverlay').style.display = 'flex';
+      return;
+    }
+
+    if (!res.ok) throw new Error(json.error || `Server error ${res.status}`);
+
+    stopLoading();
+    renderOutput(json.resume, data);
+    btn.disabled = false;
+
+  } catch (err) {
+    stopLoading();
+    btn.disabled = false;
+    showError('Error: ' + (err.message || 'Something went wrong. Please try again.'));
+  }
+}
+
+// ── Render ───────────────────────────────────────────────
+function renderOutput(data, info) {
+  const name = info.fullName || 'Your Name';
+  const contactParts = [info.contact, info.location].filter(Boolean);
+
+  const skillsHtml = `<div class="skills-grid">
+    ${Object.entries(data.skills || {}).map(([cat, items]) => `
+      <div>
+        <div class="skill-cat-name">${cat}</div>
+        <div class="skill-items">${(items || []).join(' · ')}</div>
+      </div>`).join('')}
+  </div>`;
+
+  const expHtml = (data.experience || []).map(exp => `
+    <div class="exp-block">
+      <div class="exp-header">
+        <div>
+          <div class="exp-title">${exp.title || ''}</div>
+          <div class="exp-org">${exp.org || ''}</div>
+        </div>
+        <div class="exp-date">${exp.dates || ''}</div>
+      </div>
+      <ul class="exp-bullets">
+        ${(exp.bullets || []).map(b => `<li>${b}</li>`).join('')}
+      </ul>
+    </div>`).join('');
+
+  const eduHtml = (info.education || info.certs) ? `
+    <div class="resume-section-title">Education & Certifications</div>
+    ${info.education ? `<div style="font-size:.86rem;color:#c8c5be;margin-bottom:5px">${info.education}</div>` : ''}
+    ${info.certs     ? `<div style="font-size:.86rem;color:#c8c5be">${info.certs}</div>` : ''}
+  ` : '';
+
+  document.getElementById('resumeContent').innerHTML = `
+    <div class="resume-name">${name}</div>
+    <div style="font-size:.88rem;color:var(--tan);margin-top:4px;font-family:'Courier Prime',monospace">${data.civilianJobTitle || ''}</div>
+    ${contactParts.length ? `<div class="resume-contact">${contactParts.map(p=>`<span>${p}</span>`).join('')}</div>` : ''}
+    <div class="resume-section-title">Professional Summary</div>
+    <div class="resume-summary">${data.summary || ''}</div>
+    <div class="resume-section-title">Core Competencies</div>
+    ${skillsHtml}
+    <div class="resume-section-title">Professional Experience</div>
+    ${expHtml}
+    ${eduHtml}
+  `;
+
+  document.getElementById('tipsContent').innerHTML = `
+    <div style="margin-bottom:20px">
+      <div class="resume-name" style="font-size:1.7rem">Transition Tips</div>
+      <div style="font-size:.72rem;font-family:'Courier Prime',monospace;color:var(--muted);margin-top:5px;letter-spacing:1px">PERSONALIZED FOR YOUR BACKGROUND</div>
+    </div>
+    ${(data.tips || []).map((tip, i) => `
+      <div style="margin-bottom:18px;padding:16px;border:1px solid var(--border);background:rgba(0,0,0,0.2)">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+          <div style="background:var(--tan);color:var(--dark);font-family:'Bebas Neue',sans-serif;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:.8rem;flex-shrink:0">${i+1}</div>
+          <div style="font-family:'Bebas Neue',sans-serif;letter-spacing:2px;color:var(--tan)">${tip.title}</div>
+        </div>
+        <div style="font-size:.86rem;color:#c8c5be;line-height:1.65">${tip.body}</div>
+      </div>`).join('')}
+  `;
+
+  document.getElementById('coverContent').innerHTML = `
+    <div style="margin-bottom:22px">
+      <div class="resume-name" style="font-size:1.7rem">Cover Letter</div>
+      <div style="font-size:.72rem;font-family:'Courier Prime',monospace;color:var(--muted);margin-top:5px;letter-spacing:1px">READY TO CUSTOMIZE & SEND</div>
+    </div>
+    <div style="font-size:.75rem;font-family:'Courier Prime',monospace;color:var(--muted);margin-bottom:18px">${name} · ${info.contact || ''} · ${info.location || ''}</div>
+    <div style="font-size:.9rem;color:#c8c5be;line-height:1.8">
+      ${(data.coverLetter || '').split('\n').filter(p=>p.trim()).map(p=>`<p style="margin-bottom:15px">${p}</p>`).join('')}
+    </div>
+    <div style="margin-top:26px;font-size:.86rem;color:#b8b5ae">Sincerely,<br><br><strong style="color:var(--white)">${name}</strong></div>
+  `;
+
+  document.querySelectorAll('.resume-doc').forEach(d => d.classList.remove('visible'));
+  const active = document.getElementById(currentTab + 'Content');
+  if (active) active.classList.add('visible');
+  document.getElementById('outputActions').style.display = 'flex';
+}
+
+// ── Helpers ──────────────────────────────────────────────
+function showError(msg) {
+  const el = document.getElementById('errorMsg');
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 6000);
+}
+
+function copyText() {
+  const c = document.getElementById(currentTab + 'Content');
+  navigator.clipboard.writeText(c ? c.innerText : '').then(() => {
+    showToast('✓ Copied to clipboard');
+  });
+}
+
+function printResume() {
+  const c = document.getElementById('resumeContent');
+  if (!c?.innerHTML) return;
+  const w = window.open('', '_blank');
+  w.document.write(`<!DOCTYPE html><html><head><title>Resume</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Source+Sans+3:wght@400;600;700&family=Courier+Prime&display=swap" rel="stylesheet">
+    <style>
+      body{background:#fff;color:#222;font-family:'Source Sans 3',sans-serif;max-width:760px;margin:40px auto;padding:20px;font-size:11pt}
+      .resume-name{font-family:'Bebas Neue',sans-serif;font-size:2.1rem;color:#333;letter-spacing:3px}
+      .resume-contact{font-family:monospace;font-size:9pt;color:#666;margin:4px 0 0;display:flex;gap:16px}
+      .resume-contact span::before{content:'▪ '}
+      .resume-section-title{font-family:'Bebas Neue',sans-serif;font-size:10pt;letter-spacing:3px;color:#333;border-bottom:1.5px solid #ccc;padding-bottom:4px;margin:18px 0 8px}
+      .resume-summary{font-size:10pt;color:#444;line-height:1.6}
+      .skills-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+      .skill-cat-name{font-size:8pt;letter-spacing:2px;text-transform:uppercase;color:#888;margin-bottom:3px}
+      .skill-items{font-size:9.5pt;color:#333}
+      .exp-block{margin-bottom:14px}
+      .exp-header{display:flex;justify-content:space-between}
+      .exp-title{font-weight:700;font-size:10.5pt}
+      .exp-org{font-size:9.5pt;color:#555}
+      .exp-date{font-family:monospace;font-size:8.5pt;color:#888}
+      .exp-bullets{list-style:none;padding:0;margin-top:5px}
+      .exp-bullets li{font-size:9.5pt;color:#444;padding:1px 0 1px 13px;position:relative;line-height:1.5}
+      .exp-bullets li::before{content:'▸';position:absolute;left:0;color:#888;font-size:8pt;top:3px}
+    </style></head><body>${c.innerHTML}</body></html>`);
+  w.document.close();
+  w.print();
+}
+</script>
+</body>
+</html>
